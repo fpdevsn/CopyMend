@@ -1,0 +1,29 @@
+name: Translation fix
+description: A text is wrong, unclear or sounds unnatural
+labels: [translation]
+body:
+  - type: dropdown
+    id: language
+    attributes:
+      label: Language
+      options: [English, 繁體中文, 简体中文, 日本語, 한국어, Русский]
+    validations:
+      required: true
+  - type: textarea
+    id: now
+    attributes:
+      label: The text as it is now
+      description: Copy it from the program or from the file in i18n/locales.
+    validations:
+      required: true
+  - type: textarea
+    id: better
+    attributes:
+      label: Your suggestion
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why is it better?
+      description: One sentence is enough. If the current text could make somebody lose data, please say so.

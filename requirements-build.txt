@@ -1,0 +1,10 @@
+# Needed in addition to build CopyMend_V1.0_win64.zip (the exe and its _internal folder)
+-r requirements.txt
+altgraph==0.17.5
+packaging==26.4
+pefile==2024.8.26
+pyinstaller==6.22.3
+pyinstaller-hooks-contrib==2026.11
+pywin32-ctypes==0.2.3
+setuptools==65.5.0
+typing_extensions==4.16.0

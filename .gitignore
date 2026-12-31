@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+build/
+dist/
+*.exe
+*.zip
+/CopyMend_V*/
+*.spec
+test_tmp/
+
+# Written by the program when it runs from source
+/manifests/
+/logs/
+/settings.json
+CopyMend_Recovery_Kit/

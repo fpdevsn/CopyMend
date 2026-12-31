@@ -1,0 +1,46 @@
+name: Problem report
+description: Something does not work, or the program said something that is not true
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Please remove file names, folder names, drive names and anything else that is private before you post.** Never post passwords or attach your files.
+        If good data was damaged, start the title with [Data loss] and do not delete any copy or piece.
+  - type: input
+    id: version
+    attributes:
+      label: CopyMend version
+      placeholder: V1.0
+    validations:
+      required: true
+  - type: dropdown
+    id: page
+    attributes:
+      label: Where did it happen?
+      options: [Sync, Check, Repair, Split, Restore, Recovery kit, Settings, recover.py, Somewhere else]
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: What did you do, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: said
+    attributes:
+      label: What did the program say?
+      description: Copy the text from the result box. Any language is fine.
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Windows version, and WinRAR version if you use RAR pieces
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: From the logs folder next to the exe, with everything private removed.
+      render: text

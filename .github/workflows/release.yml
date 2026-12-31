@@ -1,0 +1,92 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  # Two jobs at the same time, each on its own computer. The release is built only if both have passed.
+  test:
+    name: Tests (${{ matrix.texts }})
+    strategy:
+      matrix:
+        include:
+          - texts: normal texts
+            options: --no-pictures
+            tests: ""
+          # Every text replaced by meaningless characters: no decision may depend on the words
+          - texts: garbage texts
+            options: --garbage
+            tests: test_check test_conc test_kill test_man test_random test_rar test_rec test_rep test_res test_split test_sync
+    runs-on: windows-latest
+    timeout-minutes: 120
+    env:
+      # These computers are several times slower than a desktop computer. The limits only end tests that are stuck.
+      COPYMEND_PATIENCE: "5"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11.9"
+      # A wrong tag ends everything here, before the long tests
+      - name: Tag
+        run: python tools/release_notes.py "$env:GITHUB_REF_NAME" "$env:RUNNER_TEMP\notes.md"
+      - name: Install
+        run: python -m pip install -r requirements.txt
+      # There is no WinRAR here, and not all the fonts for six languages: those tests are reported as skipped. They are run on
+      # a real computer before a release.
+      - name: Tests
+        run: python tests/run_all.py --no-winrar -j 3 ${{ matrix.options }} ${{ matrix.tests }}
+
+  build:
+    needs: test
+    runs-on: windows-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11.9"
+      # The tag is always like v1.0.0 and must be the version of the program. The notes are only the section of this version.
+      - name: Tag and notes
+        run: python tools/release_notes.py "$env:GITHUB_REF_NAME" "$env:RUNNER_TEMP\notes.md"
+      - name: Install
+        run: python -m pip install -r requirements-build.txt
+      - name: Build
+        run: python build.py dist
+      # What people download is tested: the zip is extracted to a folder without the source code, then every interface
+      # language is tested, one after another. The first failure stops the release.
+      - name: Self-test
+        shell: pwsh
+        run: |
+          $zip = @(Get-Item dist\CopyMend_V*_win64.zip)
+          if ($zip.Count -ne 1) { Write-Host 'There must be exactly one zip.'; exit 1 }
+          Expand-Archive $zip[0].FullName "$env:RUNNER_TEMP\app"
+          $exe = (Get-Item "$env:RUNNER_TEMP\app\CopyMend_V*\CopyMend_V*.exe").FullName
+          foreach ($language in 'en', 'zh-TW', 'zh-CN', 'ja', 'ko', 'ru') {
+            $folder = "$env:RUNNER_TEMP\selftest_$language"
+            $p = Start-Process -FilePath $exe -ArgumentList '--selftest', $folder, $language -Wait -PassThru
+            Write-Host "Self-test ($language): exit code $($p.ExitCode)"
+            $result = "$folder\selftest_result.txt"
+            if (Test-Path $result) { Get-Content $result } else { Write-Host 'There is no result file.'; exit 1 }
+            if ($p.ExitCode -ne 0) { exit 1 }
+            Remove-Item $folder -Recurse -Force
+          }
+      - name: Checksums
+        shell: pwsh
+        run: |
+          Get-ChildItem dist\*.zip | ForEach-Object {
+            "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower())  $($_.Name)"
+          } | Set-Content -Encoding ascii dist\SHA256SUMS
+          Get-Content dist\SHA256SUMS
+      # A draft: a person looks at it, tries the program and then publishes it.
+      - name: Draft release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create $env:GITHUB_REF_NAME --draft --title "CopyMend $env:GITHUB_REF_NAME" --notes-file "$env:RUNNER_TEMP\notes.md" (Get-Item dist\*.zip).FullName dist\SHA256SUMS
